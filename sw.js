@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'music-shell-v1';
+const SHELL_CACHE = 'music-shell-v2';
 const OFFLINE_CACHE = 'music-offline-v1';
 const PRELOAD_CACHE = 'music-preload-v1';
 

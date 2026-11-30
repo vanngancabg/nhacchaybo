@@ -48,6 +48,8 @@ Bạn có thể tạo thêm thư mục mới thoải mái (ví dụ `05 - Nhạc
 3. Chờ khoảng **20–30 giây** để GitHub tự chạy công cụ cập nhật danh sách (`Actions`).
 4. Trên điện thoại, mở app nhạc và bấm nút **Làm mới (↻)** ở góc trên bên phải là thấy bài mới ngay!
 
+> **Mẹo dự phòng trên Windows:** Nếu bạn thêm nhiều nhạc ở máy tính trước khi đẩy lên GitHub, chỉ cần bấm đúp file **`CapNhatDanhSachNhac.bat`** để cập nhật ngay file `data/catalog.json` tại chỗ. Ngoài ra, nếu bạn bật Pages ở chế độ **GitHub Actions** (`Settings → Pages → Source: GitHub Actions`), mọi thay đổi sẽ tự động cập nhật hoàn toàn.
+
 ---
 
 ## Phần 3: Cài lên điện thoại để chạy bộ không bị ngắt

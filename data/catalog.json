@@ -1,37 +1,49 @@
 {
-  "version": 1,
-  "generatedAt": "2026-11-29T11:18:00.000Z",
-  "totalTracks": 0,
-  "totalBytes": 0,
-  "playlists": [
-    {
-      "id": "01-chay-bo",
-      "name": "Chạy bộ",
-      "folder": "01 - Chạy bộ",
-      "trackCount": 0,
-      "totalBytes": 0
-    },
-    {
-      "id": "02-nhac-cua-vo",
-      "name": "Nhạc của Vợ",
-      "folder": "02 - Nhạc của Vợ",
-      "trackCount": 0,
-      "totalBytes": 0
-    },
-    {
-      "id": "03-nhac-cua-chong",
-      "name": "Nhạc của Chồng",
-      "folder": "03 - Nhạc của Chồng",
-      "trackCount": 0,
-      "totalBytes": 0
-    },
-    {
-      "id": "04-thu-gian",
-      "name": "Thư giãn",
-      "folder": "04 - Thư giãn",
-      "trackCount": 0,
-      "totalBytes": 0
-    }
-  ],
-  "tracks": []
+    "version":  1,
+    "generatedAt":  "2026-11-30T14:21:03.665Z",
+    "totalTracks":  1,
+    "totalBytes":  4939759,
+    "playlists":  [
+                      {
+                          "id":  "01-chay-bo",
+                          "name":  "Chạy bộ",
+                          "folder":  "01 - Chạy bộ",
+                          "trackCount":  1,
+                          "totalBytes":  4939759
+                      },
+                      {
+                          "id":  "02-nhac-cua-vo",
+                          "name":  "Nhạc của Vợ",
+                          "folder":  "02 - Nhạc của Vợ",
+                          "trackCount":  0,
+                          "totalBytes":  0
+                      },
+                      {
+                          "id":  "03-nhac-cua-chong",
+                          "name":  "Nhạc của Chồng",
+                          "folder":  "03 - Nhạc của Chồng",
+                          "trackCount":  0,
+                          "totalBytes":  0
+                      },
+                      {
+                          "id":  "04-thu-gian",
+                          "name":  "Thư giãn",
+                          "folder":  "04 - Thư giãn",
+                          "trackCount":  0,
+                          "totalBytes":  0
+                      }
+                  ],
+    "tracks":  [
+                   {
+                       "id":  "725af76f148b",
+                       "title":  "để dành cho em",
+                       "artist":  "Dangrangto, Donal",
+                       "album":  "NhacCuaTui.com",
+                       "playlistId":  "01-chay-bo",
+                       "playlistName":  "Chạy bộ",
+                       "path":  "music/01 - Chạy bộ/baimot.mp3",
+                       "size":  4939759,
+                       "cover":  null
+                   }
+               ]
 }
