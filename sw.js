@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'music-shell-v3';
+const SHELL_CACHE = 'music-shell-v6';
 const OFFLINE_CACHE = 'music-offline-v1';
 const PRELOAD_CACHE = 'music-preload-v1';
 const API_ORIGIN = 'https://api-nhac.vanngancabg.workers.dev';
@@ -42,14 +42,16 @@ self.addEventListener('activate', (event) => {
 });
 
 async function buildRangeResponse(cachedResponse, rangeHeader) {
-  const buf = await cachedResponse.arrayBuffer();
-  const total = buf.byteLength;
+  const blob = await cachedResponse.blob();
+  const total = blob.size;
+  const contentType =
+    cachedResponse.headers.get('Content-Type') || blob.type || 'audio/mpeg';
   const match = /bytes=(\d*)-(\d*)/.exec(rangeHeader);
   if (!match) {
-    return new Response(buf, {
+    return new Response(blob, {
       status: 200,
       headers: {
-        'Content-Type': cachedResponse.headers.get('Content-Type') || 'audio/mpeg',
+        'Content-Type': contentType,
         'Content-Length': String(total),
         'Accept-Ranges': 'bytes',
       },
@@ -69,14 +71,14 @@ async function buildRangeResponse(cachedResponse, rangeHeader) {
     });
   }
 
-  const sliced = buf.slice(start, end + 1);
+  const sliced = blob.slice(start, end + 1, contentType);
   return new Response(sliced, {
     status: 206,
     statusText: 'Partial Content',
     headers: {
-      'Content-Type': cachedResponse.headers.get('Content-Type') || 'audio/mpeg',
+      'Content-Type': contentType,
       'Content-Range': `bytes ${start}-${end}/${total}`,
-      'Content-Length': String(sliced.byteLength),
+      'Content-Length': String(sliced.size),
       'Accept-Ranges': 'bytes',
     },
   });

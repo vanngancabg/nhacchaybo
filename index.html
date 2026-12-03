@@ -34,9 +34,8 @@
 
     <!-- Nội dung chính -->
     <main class="main-content">
-      <!-- TAB 1: THƯ VIỆN -->
+      <!-- TAB 1: THƯ VIỆN CÁ NHÂN (R2) -->
       <section id="view-library" class="view active" aria-label="Thư viện nhạc">
-        <!-- Nút 1 chạm cho chạy bộ -->
         <div class="hero-card">
           <div class="hero-info">
             <span class="hero-badge">Không quảng cáo · Nghe nền</span>
@@ -56,7 +55,25 @@
           </div>
         </div>
 
-        <!-- Danh sách Playlist (ẩn khi đang xem chi tiết playlist) -->
+        <!-- Lọc nhanh bài hát cá nhân ngay trong Thư viện -->
+        <div id="library-search-wrap" class="search-box-wrap compact">
+          <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input id="library-search-input" type="search" placeholder="Tìm nhanh trong kho nhạc của bạn..." autocomplete="off" />
+          <button id="btn-clear-lib-search" class="clear-search hidden" type="button" aria-label="Xóa từ khóa">✕</button>
+        </div>
+
+        <div id="library-search-results" class="hidden">
+          <div class="section-header">
+            <h3>Kết quả trong kho</h3>
+            <span id="library-search-count" class="pill-muted">0 bài</span>
+          </div>
+          <div id="library-search-list" class="track-list"></div>
+        </div>
+
+        <!-- Danh sách Playlist -->
         <div id="playlist-grid-wrap">
           <div class="section-header">
             <h3>Danh sách phát (Playlist)</h3>
@@ -92,38 +109,85 @@
         <!-- Trạng thái chưa có bài hát -->
         <div id="empty-library-card" class="empty-card hidden">
           <div class="empty-icon">🎧</div>
-          <h3>Kho nhạc Cloudflare R2 chưa có bài hát nào</h3>
-          <p>Bạn chỉ cần vào <strong>Cloudflare R2 → bucket <code>nhac-chay-bo</code></strong>, kéo thả file <code>.mp3</code> / <code>.m4a</code> vào các thư mục dưới đây rồi bấm nút <strong>↻</strong> ở góc trên bên phải.</p>
-          <ul class="empty-steps">
-            <li><code>01 - Chạy bộ/</code></li>
-            <li><code>02 - Nhạc của Vợ/</code></li>
-            <li><code>03 - Nhạc của Chồng/</code></li>
-            <li><code>04 - Thư giãn/</code></li>
-          </ul>
+          <h3>Kho nhạc cá nhân chưa có bài nào</h3>
+          <p>Bạn có thể vào tab <strong>Offline &amp; Thêm</strong> ở góc dưới bên phải để tải nhạc <code>.mp3</code> / <code>.m4a</code> lên ngay từ điện thoại.</p>
         </div>
       </section>
 
-      <!-- TAB 2: TÌM KIẾM & TẤT CẢ BÀI HÁT -->
-      <section id="view-search" class="view" aria-label="Tìm kiếm bài hát">
-        <div class="search-box-wrap">
+      <!-- TAB 2: KHO NHẠC ONLINE (KHÔNG QUẢNG CÁO) -->
+      <section id="view-online" class="view" aria-label="Kho nhạc Online">
+        <div class="online-banner">
+          <span class="hero-badge">Audius Open Music · 0% Quảng cáo</span>
+          <h3>Khám phá &amp; Nghe Online</h3>
+          <p class="muted-text">Tìm nhạc Workout, EDM, Remix, Lofi... phát nền được ngay cả khi tắt màn hình.</p>
+        </div>
+
+        <form id="online-search-form" class="search-box-wrap">
           <svg class="search-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="11" cy="11" r="8" />
             <line x1="21" y1="21" x2="16.65" y2="16.65" />
           </svg>
-          <input id="search-input" type="search" placeholder="Tìm tên bài, ca sĩ (không cần dấu)..." autocomplete="off" />
-          <button id="btn-clear-search" class="clear-search hidden" type="button" aria-label="Xóa từ khóa">✕</button>
+          <input id="online-search-input" type="search" placeholder="Nhập tên bài, thể loại (VD: workout, lofi)..." autocomplete="off" />
+          <button id="btn-online-search" class="search-submit-btn" type="submit">Tìm</button>
+        </form>
+
+        <div id="online-presets" class="filter-chips">
+          <button class="chip active" data-preset="trending" type="button">🔥 Thịnh hành</button>
+          <button class="chip" data-preset="workout running edm" type="button">🏃 Chạy bộ / Workout</button>
+          <button class="chip" data-preset="vinahouse remix" type="button">⚡ Remix / Vinahouse</button>
+          <button class="chip" data-preset="lofi chill beats" type="button">🌙 Lofi / Chill</button>
         </div>
 
-        <div id="filter-chips" class="filter-chips"></div>
-        <div id="search-result-count" class="result-count"></div>
-        <div id="search-track-list" class="track-list"></div>
+        <div id="online-status" class="result-count">Chọn chủ đề hoặc gõ từ khóa để tìm nhạc Online</div>
+        <div id="online-track-list" class="track-list"></div>
       </section>
 
-      <!-- TAB 3: OFFLINE & TIỆN ÍCH -->
-      <section id="view-offline" class="view" aria-label="Quản lý Offline và Cài đặt">
+      <!-- TAB 3: OFFLINE & THÊM NHẠC -->
+      <section id="view-offline" class="view" aria-label="Offline và Thêm nhạc">
+        <!-- Tải nhạc nhanh lên Cloudflare R2 -->
+        <div class="settings-card upload-card">
+          <h3>📤 Thêm nhạc vào kho riêng (R2)</h3>
+          <p class="muted-text">Tải file <code>.mp3</code> / <code>.m4a</code> từ điện thoại hoặc máy tính lên thẳng kho nhạc của hai vợ chồng.</p>
+
+          <form id="upload-form" class="upload-form">
+            <label class="field-label" for="upload-folder-select">Chọn Playlist</label>
+            <select id="upload-folder-select" class="field-input"></select>
+
+            <input id="upload-new-folder" class="field-input hidden" type="text" placeholder="Tên thư mục mới (VD: 05 - Nhạc 8x)" />
+
+            <label class="field-label" for="upload-file-input">Chọn file nhạc (chọn nhiều file được)</label>
+            <input id="upload-file-input" class="field-file" type="file" accept=".mp3,.m4a,.aac,.ogg,.opus,.wav,.flac,.webm,audio/*" multiple />
+            <div id="upload-file-summary" class="muted-text">Chưa chọn file nào</div>
+
+            <div id="upload-single-meta" class="upload-meta-grid hidden">
+              <input id="upload-title-input" class="field-input" type="text" placeholder="Tên bài hát (để trống nếu tự lấy theo tên file)" />
+              <input id="upload-artist-input" class="field-input" type="text" placeholder="Tên ca sĩ (tùy chọn)" />
+            </div>
+
+            <label class="field-label" for="upload-pin-input">Mã PIN bảo mật</label>
+            <input id="upload-pin-input" class="field-input" type="password" inputmode="numeric" placeholder="Nhập mã PIN tải nhạc..." autocomplete="off" />
+            <label class="remember-row">
+              <input id="upload-remember-pin" type="checkbox" checked />
+              <span>Ghi nhớ mã PIN trên thiết bị này</span>
+            </label>
+
+            <div id="upload-progress-wrap" class="progress-box hidden">
+              <div class="progress-label-row">
+                <span id="upload-progress-text">Đang tải lên...</span>
+              </div>
+              <div class="progress-track">
+                <div id="upload-progress-bar" class="progress-fill"></div>
+              </div>
+            </div>
+
+            <button id="btn-upload-submit" class="btn-primary-sm full-width" type="submit">📤 Tải nhạc lên kho ngay</button>
+          </form>
+        </div>
+
+        <!-- Bộ nhớ Offline -->
         <div class="settings-card">
           <h3>📦 Bộ nhớ Offline trên điện thoại</h3>
-          <p class="muted-text">Tải sẵn nhạc về máy trước khi chạy bộ để không bao giờ bị ngắt khi sóng 4G yếu.</p>
+          <p class="muted-text">Lưu sẵn kho nhạc cá nhân về máy trước khi chạy bộ để không bị ngắt khi sóng 4G yếu.</p>
           <div class="storage-stats">
             <div>
               <strong id="offline-count-big">0 bài</strong>
@@ -149,6 +213,7 @@
           </div>
         </div>
 
+        <!-- Hẹn giờ tắt -->
         <div class="settings-card">
           <h3>⏱ Hẹn giờ tắt nhạc (Sleep Timer)</h3>
           <p id="sleep-timer-status" class="muted-text">Đang tắt</p>
@@ -162,14 +227,14 @@
           </div>
         </div>
 
+        <!-- Cài thành App -->
         <div class="settings-card">
           <h3>📲 Cài thành App trên điện thoại</h3>
           <p class="muted-text">Mở từ màn hình chính giúp nghe nền ổn định nhất khi khóa máy chạy bộ.</p>
           <button id="btn-install-pwa" class="btn-secondary-sm hidden" type="button">Cài đặt ứng dụng ngay</button>
           <ul class="pwa-tips">
             <li><strong>iPhone (Safari):</strong> Bấm nút <em>Chia sẻ (ô vuông có mũi tên lên)</em> → chọn <em>Thêm vào MH chính</em>.</li>
-            <li><strong>Android (Chrome):</strong> Bấm menu <em>⋮</em> góc phải → chọn <em>Cài đặt ứng dụng</em> hoặc <em>Thêm vào màn hình chính</em>.</li>
-            <li><strong>Mẹo chạy bộ:</strong> Nếu điện thoại Android hay tự tắt nhạc khi khóa màn hình, vào <em>Cài đặt máy → Ứng dụng → Chrome → Pin → Không hạn chế</em>.</li>
+            <li><strong>Android (Chrome):</strong> Bấm menu <em>⋮</em> góc phải → chọn <em>Cài đặt ứng dụng</em>; vào <em>Cài đặt → Ứng dụng → Chrome → Pin → Không hạn chế</em>.</li>
           </ul>
         </div>
       </section>
@@ -208,7 +273,7 @@
       </div>
     </div>
 
-    <!-- THANH ĐIỀU HƯỚNG DƯỚI CÙNG -->
+    <!-- THANH ĐIỀU HƯỚNG DƯỚI CÙNG (3 TAB) -->
     <nav class="bottom-nav" aria-label="Điều hướng chính">
       <button class="nav-item active" data-tab="library" type="button">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -218,12 +283,13 @@
         </svg>
         <span>Thư viện</span>
       </button>
-      <button class="nav-item" data-tab="search" type="button">
+      <button class="nav-item" data-tab="online" type="button">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="11" cy="11" r="8" />
-          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          <circle cx="12" cy="12" r="10" />
+          <line x1="2" y1="12" x2="22" y2="12" />
+          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
         </svg>
-        <span>Tìm bài</span>
+        <span>Nhạc Online</span>
       </button>
       <button class="nav-item" data-tab="offline" type="button">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -231,7 +297,7 @@
           <polyline points="7 10 12 15 17 10" />
           <line x1="12" y1="15" x2="12" y2="3" />
         </svg>
-        <span>Offline</span>
+        <span>Offline &amp; Thêm</span>
       </button>
     </nav>
 
@@ -345,7 +411,7 @@
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
   </div>
 
-  <audio id="audio-el" preload="auto" playsinline></audio>
+  <audio id="audio-el" preload="metadata" playsinline></audio>
 
   <script type="module" src="./js/app.js"></script>
 </body>
