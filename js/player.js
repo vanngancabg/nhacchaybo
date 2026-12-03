@@ -15,6 +15,11 @@ export function encodeAssetPath(relPath) {
   return `${API_BASE_URL}/stream?key=${encodeURIComponent(relPath)}`;
 }
 
+export function getTrackAudioUrl(track) {
+  if (!track) return '';
+  return track.streamUrl || encodeAssetPath(track.path);
+}
+
 export function formatTime(seconds) {
   if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
   const total = Math.floor(seconds);
@@ -50,6 +55,9 @@ export class MusicPlayer {
     this.sleepEndTimestamp = null;
     this.sleepEndOfTrack = false;
     this.consecutiveErrors = 0;
+    this.wantPlaying = false;
+    this.recoveringFromStall = false;
+    this.stallTimer = null;
 
     this.restoreSettings();
     this.bindAudioEvents();
@@ -122,11 +130,11 @@ export class MusicPlayer {
 
   getTrackAbsoluteUrl(track) {
     if (!track) return '';
-    return new URL(encodeAssetPath(track.path), window.location.href).href;
+    return new URL(getTrackAudioUrl(track), window.location.href).href;
   }
 
   isTrackOffline(track) {
-    if (!track) return false;
+    if (!track || track.isOnline) return false;
     return this.offlineUrls.has(this.getTrackAbsoluteUrl(track));
   }
 
@@ -200,7 +208,7 @@ export class MusicPlayer {
     this.currentIndex = trackIndex;
     this.sourceLabel = sourceLabel || 'Thư viện';
     const track = this.getCurrentTrack();
-    this.audio.src = encodeAssetPath(track.path);
+    this.audio.src = getTrackAudioUrl(track);
     if (startPosition > 0) {
       const applySeek = () => {
         if (Number.isFinite(this.audio.duration) && startPosition < this.audio.duration) {
@@ -218,7 +226,11 @@ export class MusicPlayer {
     if (index < 0 || index >= this.queue.length) return;
     this.currentIndex = index;
     const track = this.queue[index];
-    const url = encodeAssetPath(track.path);
+    const url = getTrackAudioUrl(track);
+
+    this.wantPlaying = true;
+    this.recoveringFromStall = false;
+    clearTimeout(this.stallTimer);
 
     this.audio.src = url;
     this.updateMediaSessionMetadata(track);
@@ -228,9 +240,9 @@ export class MusicPlayer {
     try {
       await this.audio.play();
       this.consecutiveErrors = 0;
-      this.preloadUpcomingTracks();
     } catch (err) {
       if (err && err.name === 'NotAllowedError') {
+        this.wantPlaying = false;
         this.onToast('Bấm nút Phát để tiếp tục nghe nhạc.');
       }
     }
@@ -244,13 +256,22 @@ export class MusicPlayer {
       return;
     }
     if (this.audio.paused) {
+      if (this.audio.error) {
+        this.loadAndPlay(this.currentIndex);
+        return;
+      }
+      this.wantPlaying = true;
+      this.recoveringFromStall = false;
       try {
         await this.audio.play();
-        this.preloadUpcomingTracks();
       } catch {
+        this.wantPlaying = false;
         this.onToast('Không thể phát bài hát này.');
       }
     } else {
+      this.wantPlaying = false;
+      this.recoveringFromStall = false;
+      clearTimeout(this.stallTimer);
       this.audio.pause();
     }
   }
@@ -258,12 +279,14 @@ export class MusicPlayer {
   next(userInitiated = true) {
     if (this.queue.length === 0) return;
     if (!userInitiated && this.repeat === 'one') {
+      this.wantPlaying = true;
       this.audio.currentTime = 0;
       this.audio.play().catch(() => {});
       return;
     }
     const nextIdx = this.getNextIndex();
     if (nextIdx === -1) {
+      this.wantPlaying = false;
       this.audio.pause();
       this.onUpdate();
       return;
@@ -334,6 +357,7 @@ export class MusicPlayer {
     if (Number.isFinite(mins) && mins > 0) {
       this.sleepEndTimestamp = Date.now() + mins * 60 * 1000;
       this.sleepTimeoutId = setTimeout(() => {
+        this.wantPlaying = false;
         this.audio.pause();
         this.sleepEndTimestamp = null;
         this.sleepTimeoutId = null;
@@ -355,6 +379,23 @@ export class MusicPlayer {
     return 'Đang tắt';
   }
 
+  async fetchCacheableAudio(url, signal) {
+    const res = await fetch(url, { mode: 'cors', cache: 'no-store', signal });
+    if (!res || !res.ok) {
+      throw new Error(`HTTP ${res ? res.status : 'unknown'}`);
+    }
+    if (res.status === 206) {
+      const headers = new Headers(res.headers);
+      headers.delete('Content-Range');
+      return new Response(res.body, {
+        status: 200,
+        statusText: 'OK',
+        headers,
+      });
+    }
+    return res;
+  }
+
   async preloadUpcomingTracks() {
     if (!('caches' in window) || this.queue.length <= 1) return;
     try {
@@ -369,15 +410,14 @@ export class MusicPlayer {
 
       const keepUrls = new Set();
       for (const track of candidates) {
+        if (track.isOnline) continue;
         const absUrl = this.getTrackAbsoluteUrl(track);
         keepUrls.add(absUrl);
         if (this.offlineUrls.has(absUrl)) continue;
         const already = await preloadCache.match(absUrl);
         if (!already) {
-          fetch(encodeAssetPath(track.path))
-            .then((res) => {
-              if (res && res.ok) preloadCache.put(absUrl, res);
-            })
+          this.fetchCacheableAudio(getTrackAudioUrl(track))
+            .then((res) => preloadCache.put(absUrl, res))
             .catch(() => {});
         }
       }
@@ -393,7 +433,12 @@ export class MusicPlayer {
   }
 
   async toggleTrackOffline(track) {
-    if (!('caches' in window) || !track) return;
+    if (!track) return;
+    if (track.isOnline) {
+      this.onToast('Nhạc Online phát trực tiếp qua mạng (không lưu Offline).');
+      return;
+    }
+    if (!('caches' in window)) return;
     const cache = await caches.open(OFFLINE_CACHE_NAME);
     const absUrl = this.getTrackAbsoluteUrl(track);
 
@@ -403,8 +448,7 @@ export class MusicPlayer {
       this.onToast(`Đã xóa "${track.title}" khỏi Offline`);
     } else {
       try {
-        const res = await fetch(encodeAssetPath(track.path));
-        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const res = await this.fetchCacheableAudio(encodeAssetPath(track.path));
         await cache.put(absUrl, res);
         this.offlineUrls.add(absUrl);
         this.onToast(`Đã lưu "${track.title}" để nghe Offline`);
@@ -418,24 +462,33 @@ export class MusicPlayer {
   async downloadTracksOffline(tracks, onProgress, abortSignal) {
     if (!('caches' in window)) {
       this.onToast('Trình duyệt này không hỗ trợ lưu Offline.');
-      return { saved: 0, total: 0 };
+      return { saved: 0, failed: 0, total: 0 };
     }
     const cache = await caches.open(OFFLINE_CACHE_NAME);
     let done = 0;
+    let saved = 0;
+    let failed = 0;
     const total = tracks.length;
 
     for (const track of tracks) {
       if (abortSignal?.aborted) break;
+      if (track.isOnline) {
+        done++;
+        if (onProgress) onProgress(done, total, track);
+        continue;
+      }
       const absUrl = this.getTrackAbsoluteUrl(track);
-      if (!this.offlineUrls.has(absUrl)) {
+      if (this.offlineUrls.has(absUrl)) {
+        saved++;
+      } else {
         try {
-          const res = await fetch(encodeAssetPath(track.path), { signal: abortSignal });
-          if (res && res.ok) {
-            await cache.put(absUrl, res);
-            this.offlineUrls.add(absUrl);
-          }
+          const res = await this.fetchCacheableAudio(encodeAssetPath(track.path), abortSignal);
+          await cache.put(absUrl, res);
+          this.offlineUrls.add(absUrl);
+          saved++;
         } catch (err) {
           if (err?.name === 'AbortError') break;
+          failed++;
         }
       }
       done++;
@@ -443,7 +496,7 @@ export class MusicPlayer {
     }
 
     this.onUpdate();
-    return { saved: done, total };
+    return { saved, failed, total };
   }
 
   async clearAllOffline() {
@@ -470,11 +523,48 @@ export class MusicPlayer {
     let lastSavedSecond = 0;
 
     this.audio.addEventListener('play', () => {
+      this.recoveringFromStall = false;
+      clearTimeout(this.stallTimer);
       if ('mediaSession' in navigator) {
         navigator.mediaSession.playbackState = 'playing';
       }
       this.updateMediaPositionState();
       this.onUpdate();
+    });
+
+    this.audio.addEventListener('playing', () => {
+      this.recoveringFromStall = false;
+      this.consecutiveErrors = 0;
+      clearTimeout(this.stallTimer);
+      this.preloadUpcomingTracks();
+    });
+
+    this.audio.addEventListener('waiting', () => {
+      if (!this.wantPlaying) return;
+      this.recoveringFromStall = true;
+      clearTimeout(this.stallTimer);
+      this.stallTimer = setTimeout(() => {
+        if (this.wantPlaying && this.audio.paused && this.audio.readyState >= 2) {
+          this.audio.play().catch(() => {});
+        }
+      }, 3500);
+    });
+
+    this.audio.addEventListener('stalled', () => {
+      if (!this.wantPlaying) return;
+      this.recoveringFromStall = true;
+      clearTimeout(this.stallTimer);
+      this.stallTimer = setTimeout(() => {
+        if (this.wantPlaying && this.audio.paused && this.audio.readyState >= 2) {
+          this.audio.play().catch(() => {});
+        }
+      }, 3500);
+    });
+
+    this.audio.addEventListener('canplay', () => {
+      if (this.wantPlaying && this.recoveringFromStall && this.audio.paused) {
+        this.audio.play().catch(() => {});
+      }
     });
 
     this.audio.addEventListener('pause', () => {
@@ -501,6 +591,7 @@ export class MusicPlayer {
 
     this.audio.addEventListener('ended', () => {
       if (this.sleepEndOfTrack) {
+        this.wantPlaying = false;
         this.sleepEndOfTrack = false;
         this.onUpdate();
         this.onToast('Đã hết bài — nhạc đã tự dừng theo hẹn giờ.');
