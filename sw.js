@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'music-shell-v6';
+const SHELL_CACHE = 'music-shell-v7';
 const OFFLINE_CACHE = 'music-offline-v1';
 const PRELOAD_CACHE = 'music-preload-v1';
 const API_ORIGIN = 'https://api-nhac.vanngancabg.workers.dev';

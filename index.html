@@ -114,32 +114,58 @@
         </div>
       </section>
 
-      <!-- TAB 2: KHO NHẠC ONLINE (KHÔNG QUẢNG CÁO) -->
-      <section id="view-online" class="view" aria-label="Kho nhạc Online">
+      <!-- TAB 2: KHÁM PHÁ (ZING MP3 / NCT / YOUTUBE + RADIO DJ 24/7) -->
+      <section id="view-discover" class="view" aria-label="Khám phá nhạc Remix">
         <div class="online-banner">
-          <span class="hero-badge">Audius Open Music · 0% Quảng cáo</span>
-          <h3>Khám phá &amp; Nghe Online</h3>
-          <p class="muted-text">Tìm nhạc Workout, EDM, Remix, Lofi... phát nền được ngay cả khi tắt màn hình.</p>
+          <span class="hero-badge">Tìm Remix Việt · Nghe Radio DJ 24/7</span>
+          <h3>Tìm bài &amp; Nghe Radio chạy bộ</h3>
+          <p class="muted-text">Mở nhanh tìm kiếm Zing MP3, NhacCuaTui, YouTube hoặc nghe Radio DJ trộn sẵn (tắt màn hình vẫn chạy).</p>
         </div>
 
-        <form id="online-search-form" class="search-box-wrap">
-          <svg class="search-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="11" cy="11" r="8" />
-            <line x1="21" y1="21" x2="16.65" y2="16.65" />
-          </svg>
-          <input id="online-search-input" type="search" placeholder="Nhập tên bài, thể loại (VD: workout, lofi)..." autocomplete="off" />
-          <button id="btn-online-search" class="search-submit-btn" type="submit">Tìm</button>
-        </form>
+        <div class="settings-card">
+          <h3>🔍 Tìm nhạc Remix trên các trang lớn</h3>
+          <div class="search-box-wrap compact" style="margin-top:10px; margin-bottom:10px;">
+            <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input id="discover-search-input" type="search" placeholder="Nhập tên bài hát (VD: Cắt đôi nỗi sầu)..." autocomplete="off" />
+            <button id="btn-clear-discover" class="clear-search hidden" type="button" aria-label="Xóa từ khóa">✕</button>
+          </div>
 
-        <div id="online-presets" class="filter-chips">
-          <button class="chip active" data-preset="trending" type="button">🔥 Thịnh hành</button>
-          <button class="chip" data-preset="workout running edm" type="button">🏃 Chạy bộ / Workout</button>
-          <button class="chip" data-preset="vinahouse remix" type="button">⚡ Remix / Vinahouse</button>
-          <button class="chip" data-preset="lofi chill beats" type="button">🌙 Lofi / Chill</button>
+          <div id="discover-chips" class="filter-chips">
+            <button class="chip" data-query="Nhạc trẻ Remix" type="button">Nhạc trẻ Remix</button>
+            <button class="chip" data-query="Nonstop Việt Mix" type="button">Nonstop Việt Mix</button>
+            <button class="chip" data-query="Vinahouse chạy bộ" type="button">Vinahouse chạy bộ</button>
+            <button class="chip" data-query="EDM Workout" type="button">EDM Workout</button>
+          </div>
+
+          <label class="remember-row" style="margin-bottom:12px;">
+            <input id="discover-add-remix" type="checkbox" checked />
+            <span>Tự thêm chữ "remix" nếu từ khóa chưa có</span>
+          </label>
+
+          <div class="platform-grid">
+            <button id="btn-open-zing" class="platform-btn btn-zing" type="button">Zing MP3</button>
+            <button id="btn-open-nct" class="platform-btn btn-nct" type="button">NhacCuaTui</button>
+            <button id="btn-open-yt" class="platform-btn btn-yt" type="button">YouTube</button>
+          </div>
         </div>
 
-        <div id="online-status" class="result-count">Chọn chủ đề hoặc gõ từ khóa để tìm nhạc Online</div>
-        <div id="online-track-list" class="track-list"></div>
+        <div class="section-header" style="margin-top:18px;">
+          <h3>📻 Radio DJ &amp; Remix 24/7</h3>
+          <span class="pill-muted">0% Quảng cáo</span>
+        </div>
+
+        <div id="radio-tags" class="filter-chips">
+          <button class="chip active" data-tag="remix" type="button">⚡ DJ &amp; Remix</button>
+          <button class="chip" data-tag="edm" type="button">🔥 EDM / Club</button>
+          <button class="chip" data-tag="workout" type="button">🏃 Workout / Gym</button>
+          <button class="chip" data-tag="chillout" type="button">🌙 Chill / Lofi</button>
+        </div>
+
+        <div id="radio-status" class="result-count">Chọn kênh Radio để phát trực tiếp</div>
+        <div id="radio-station-list" class="track-list"></div>
       </section>
 
       <!-- TAB 3: OFFLINE & THÊM NHẠC -->
@@ -283,13 +309,12 @@
         </svg>
         <span>Thư viện</span>
       </button>
-      <button class="nav-item" data-tab="online" type="button">
+      <button class="nav-item" data-tab="discover" type="button">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="10" />
-          <line x1="2" y1="12" x2="22" y2="12" />
-          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+          <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
         </svg>
-        <span>Nhạc Online</span>
+        <span>Khám phá</span>
       </button>
       <button class="nav-item" data-tab="offline" type="button">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
