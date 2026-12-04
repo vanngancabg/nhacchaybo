@@ -20,8 +20,7 @@ function normalizeText(str) {
 const PLAYLIST_EMOJIS = ['🏃', '💖', '🎧', '🌙', '🔥', '🎶'];
 const CATALOG_CACHE_KEY = 'music_r2_catalog_cache_v2';
 const UPLOAD_PIN_KEY = 'music_upload_pin_v1';
-const AUDIUS_API_BASE = 'https://api.audius.co/v1';
-const AUDIUS_APP_NAME = 'NhacChayBo';
+const RADIO_API_BASE = 'https://de1.api.radio-browser.info/json/stations/search';
 
 class MusicApp {
   constructor() {
@@ -30,10 +29,10 @@ class MusicApp {
     this.selectedPlaylistId = null;
     this.librarySearchQuery = '';
 
-    this.onlineTracks = [];
-    this.onlinePreset = 'trending';
-    this.onlineLoadedOnce = false;
-    this.onlineLoading = false;
+    this.radioStations = [];
+    this.radioTag = 'remix';
+    this.radioLoadedOnce = false;
+    this.radioLoading = false;
 
     this.isSeeking = false;
     this.downloadAbort = null;
@@ -223,28 +222,37 @@ class MusicApp {
       this.startBatchDownload(tracks);
     });
 
-    // Tab 2: Online Music (Audius)
-    el('online-search-form').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const q = el('online-search-input').value.trim();
-      if (!q) {
-        this.fetchOnlineTracks('trending');
-        return;
-      }
-      this.setActivePresetChip(null);
-      this.fetchOnlineTracks(q);
+    // Tab 2: Discover (Zing MP3 / NCT / YouTube + Radio DJ 24/7)
+    const discoverInput = el('discover-search-input');
+    const clearDiscoverBtn = el('btn-clear-discover');
+    discoverInput.addEventListener('input', () => {
+      clearDiscoverBtn.classList.toggle('hidden', !discoverInput.value);
+    });
+    clearDiscoverBtn.addEventListener('click', () => {
+      discoverInput.value = '';
+      clearDiscoverBtn.classList.add('hidden');
+      discoverInput.focus();
     });
 
-    document.querySelectorAll('#online-presets .chip').forEach((chip) => {
+    document.querySelectorAll('#discover-chips .chip').forEach((chip) => {
       chip.addEventListener('click', () => {
-        const preset = chip.dataset.preset;
-        this.setActivePresetChip(preset);
-        if (preset !== 'trending') {
-          el('online-search-input').value = preset;
-        } else {
-          el('online-search-input').value = '';
-        }
-        this.fetchOnlineTracks(preset);
+        discoverInput.value = chip.dataset.query || '';
+        clearDiscoverBtn.classList.toggle('hidden', !discoverInput.value);
+      });
+    });
+
+    el('btn-open-zing').addEventListener('click', () => this.openExternalSearch('zing'));
+    el('btn-open-nct').addEventListener('click', () => this.openExternalSearch('nct'));
+    el('btn-open-yt').addEventListener('click', () => this.openExternalSearch('yt'));
+
+    document.querySelectorAll('#radio-tags .chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const tag = chip.dataset.tag;
+        document.querySelectorAll('#radio-tags .chip').forEach((c) => {
+          c.classList.toggle('active', c.dataset.tag === tag);
+        });
+        this.radioTag = tag;
+        this.fetchRadioStations(tag);
       });
     });
 
@@ -375,112 +383,131 @@ class MusicApp {
     document.querySelectorAll('.view').forEach((view) => {
       view.classList.toggle('active', view.id === `view-${tab}`);
     });
-    if (tab === 'online' && !this.onlineLoadedOnce) {
-      this.onlineLoadedOnce = true;
-      this.fetchOnlineTracks('trending');
+    if (tab === 'discover' && !this.radioLoadedOnce) {
+      this.radioLoadedOnce = true;
+      this.fetchRadioStations(this.radioTag);
     } else if (tab === 'offline') {
       this.renderOfflineView();
     }
   }
 
-  setActivePresetChip(preset) {
-    this.onlinePreset = preset;
-    document.querySelectorAll('#online-presets .chip').forEach((chip) => {
-      chip.classList.toggle('active', preset && chip.dataset.preset === preset);
-    });
-  }
-
-  async fetchOnlineTracks(queryOrTrending) {
-    if (this.onlineLoading) return;
-    this.onlineLoading = true;
-    const statusEl = el('online-status');
-    statusEl.textContent = 'Đang tìm nhạc Online...';
-
-    try {
-      const endpoint =
-        queryOrTrending === 'trending'
-          ? `${AUDIUS_API_BASE}/tracks/trending?limit=30&app_name=${AUDIUS_APP_NAME}`
-          : `${AUDIUS_API_BASE}/tracks/search?query=${encodeURIComponent(queryOrTrending)}&limit=30&app_name=${AUDIUS_APP_NAME}`;
-
-      const res = await fetch(endpoint);
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const json = await res.json();
-      const rawList = Array.isArray(json.data) ? json.data : [];
-
-      this.onlineTracks = rawList
-        .filter((item) => item && item.id && item.is_streamable !== false && !item.is_stream_gated)
-        .map((item) => ({
-          id: `audius-${item.id}`,
-          title: item.title || 'Không rõ tên',
-          artist: item.user?.name || item.user?.handle || 'Audius Artist',
-          album: item.genre || 'Nhạc Online',
-          playlistId: 'online',
-          playlistName: 'Nhạc Online',
-          path: '',
-          streamUrl: `${AUDIUS_API_BASE}/tracks/${encodeURIComponent(item.id)}/stream?app_name=${AUDIUS_APP_NAME}`,
-          cover: item.artwork?.['480x480'] || item.artwork?.['150x150'] || null,
-          duration: item.duration || 0,
-          size: 0,
-          isOnline: true,
-        }));
-
-      statusEl.textContent =
-        this.onlineTracks.length > 0
-          ? `Tìm thấy ${this.onlineTracks.length} bài hát Online (không quảng cáo)`
-          : 'Không tìm thấy bài hát phù hợp, hãy thử từ khóa khác.';
-      this.renderOnlineTracks();
-    } catch {
-      statusEl.textContent = 'Không kết nối được kho nhạc Online. Kiểm tra lại mạng.';
-    } finally {
-      this.onlineLoading = false;
+  openExternalSearch(platform) {
+    let q = el('discover-search-input').value.trim();
+    if (!q) q = 'nhạc trẻ remix chạy bộ';
+    if (el('discover-add-remix').checked && !/remix|nonstop|vinahouse|mix/i.test(q)) {
+      q = `${q} remix`;
+    }
+    const encoded = encodeURIComponent(q);
+    const urls = {
+      zing: `https://zingmp3.vn/tim-kiem/tat-ca?q=${encoded}`,
+      nct: `https://www.nhaccuatui.com/tim-kiem?q=${encoded}`,
+      yt: `https://www.youtube.com/results?search_query=${encoded}`,
+    };
+    const targetUrl = urls[platform];
+    if (targetUrl) {
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
     }
   }
 
-  renderOnlineTracks() {
-    const container = el('online-track-list');
+  async fetchRadioStations(tag) {
+    if (this.radioLoading) return;
+    this.radioLoading = true;
+    const statusEl = el('radio-status');
+    statusEl.textContent = 'Đang tải danh sách kênh Radio DJ...';
+
+    try {
+      const url = `${RADIO_API_BASE}?tag=${encodeURIComponent(tag)}&codec=MP3&hidebroken=true&limit=25&order=clickcount&reverse=true`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const rawList = await res.json();
+
+      const seen = new Set();
+      this.radioStations = (Array.isArray(rawList) ? rawList : [])
+        .filter((s) => {
+          if (!s || s.hls !== 0 || s.ssl_error !== 0) return false;
+          const streamUrl = (s.url_resolved || s.url || '').trim();
+          if (!streamUrl.startsWith('https://')) return false;
+          // Bỏ qua các domain redirect hay lỗi Range/404 khi phát trực tiếp
+          if (streamUrl.includes('rautemusik.fm') || seen.has(streamUrl)) return false;
+          seen.add(streamUrl);
+          return true;
+        })
+        .slice(0, 15)
+        .map((s) => ({
+          id: `radio-${s.stationuuid}`,
+          title: (s.name || 'Radio DJ').trim().replace(/^[-_#\s]+/, ''),
+          artist: `${s.countrycode || 'INT'} · ${s.bitrate || 128}kbps MP3`,
+          album: 'Radio DJ 24/7',
+          playlistId: 'radio',
+          playlistName: 'Radio DJ 24/7',
+          path: '',
+          streamUrl: (s.url_resolved || s.url).trim(),
+          cover: s.favicon && s.favicon.startsWith('https://') ? s.favicon : null,
+          duration: 0,
+          size: 0,
+          isOnline: true,
+          isLive: true,
+        }));
+
+      statusEl.textContent =
+        this.radioStations.length > 0
+          ? `${this.radioStations.length} kênh Radio 24/7 sẵn sàng phát nền`
+          : 'Không tìm thấy kênh Radio nào cho chủ đề này.';
+      this.renderRadioStations();
+    } catch {
+      statusEl.textContent = 'Không tải được danh sách Radio. Kiểm tra lại mạng.';
+    } finally {
+      this.radioLoading = false;
+    }
+  }
+
+  renderRadioStations() {
+    const container = el('radio-station-list');
     container.innerHTML = '';
     const current = this.player.getCurrentTrack();
 
-    if (this.onlineTracks.length === 0) return;
+    if (this.radioStations.length === 0) return;
 
-    this.onlineTracks.forEach((track, idx) => {
+    this.radioStations.forEach((station, idx) => {
       const row = document.createElement('div');
-      const isPlaying = current && current.id === track.id;
+      const isPlaying = current && current.id === station.id;
       row.className = `track-row ${isPlaying ? 'is-playing' : ''}`;
       row.addEventListener('click', () => {
-        this.player.playQueue(this.onlineTracks, idx, {
-          sourceLabel: 'Nhạc Online',
+        this.player.playQueue(this.radioStations, idx, {
+          sourceLabel: 'Radio DJ 24/7',
           shuffle: false,
         });
       });
 
       const cover = document.createElement('div');
       cover.className = 'track-cover';
-      if (track.cover) {
+      if (station.cover) {
         const img = document.createElement('img');
-        img.src = track.cover;
-        img.alt = track.title;
+        img.src = station.cover;
+        img.alt = station.title;
         img.loading = 'lazy';
+        img.onerror = () => {
+          cover.textContent = isPlaying ? '🔊' : '📻';
+        };
         cover.appendChild(img);
       } else {
-        cover.textContent = isPlaying ? '🔊' : '🌐';
+        cover.textContent = isPlaying ? '🔊' : '📻';
       }
 
       const body = document.createElement('div');
       body.className = 'track-body';
       const title = document.createElement('div');
       title.className = 'track-title';
-      title.textContent = track.title;
+      title.textContent = station.title;
 
       const sub = document.createElement('div');
       sub.className = 'track-sub';
-      const durText = track.duration > 0 ? ` · ${formatTime(track.duration)}` : '';
-      sub.textContent = `${track.artist}${durText}`;
+      sub.textContent = station.artist;
       body.append(title, sub);
 
       const badge = document.createElement('span');
       badge.className = 'online-badge-pill';
-      badge.textContent = isPlaying ? 'Đang phát' : 'Online';
+      badge.textContent = isPlaying ? 'LIVE' : 'Radio';
 
       row.append(cover, body, badge);
       container.appendChild(row);
@@ -919,7 +946,7 @@ class MusicApp {
       el('seek-slider').value = String(pct);
       el('time-current').textContent = formatTime(pos);
     }
-    el('time-total').textContent = formatTime(dur);
+    el('time-total').textContent = current?.isLive ? 'LIVE' : formatTime(dur);
 
     if (timeOnly) return;
 
@@ -936,13 +963,13 @@ class MusicApp {
 
     el('mini-title').textContent = current.title;
     el('mini-artist').textContent = current.artist;
-    this.setCoverContent(el('mini-cover'), current, current.isOnline ? '🌐' : '🎵');
+    this.setCoverContent(el('mini-cover'), current, current.isOnline ? '📻' : '🎵');
 
     el('full-playlist-name').textContent = this.player.sourceLabel;
     el('full-title').textContent = current.title;
     el('full-artist').textContent = current.artist;
     el('lock-now-playing').textContent = `${current.title} — ${current.artist}`;
-    this.setCoverContent(el('full-artwork'), current, current.isOnline ? '🌐' : '🎵');
+    this.setCoverContent(el('full-artwork'), current, current.isOnline ? '📻' : '🎵');
 
     const favBtn = el('btn-full-fav');
     favBtn.classList.toggle('hidden', !!current.isOnline);
@@ -954,7 +981,7 @@ class MusicApp {
 
     const offBtn = el('btn-full-offline');
     if (current.isOnline) {
-      offBtn.textContent = '🌐 Online';
+      offBtn.textContent = current.isLive ? '📻 LIVE' : '🌐 Online';
       offBtn.classList.remove('is-offline');
     } else {
       const isOff = this.player.isTrackOffline(current);
@@ -975,8 +1002,8 @@ class MusicApp {
 
     if (this.activeTab === 'library') {
       this.renderLibrary();
-    } else if (this.activeTab === 'online') {
-      this.renderOnlineTracks();
+    } else if (this.activeTab === 'discover') {
+      this.renderRadioStations();
     } else if (this.activeTab === 'offline') {
       this.renderOfflineView();
     }
