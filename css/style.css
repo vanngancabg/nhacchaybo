@@ -511,7 +511,7 @@ input {
 
 #search-input,
 #library-search-input,
-#online-search-input {
+#discover-search-input {
   width: 100%;
   height: 48px;
   border-radius: 14px;
@@ -524,7 +524,7 @@ input {
 
 #search-input:focus,
 #library-search-input:focus,
-#online-search-input:focus {
+#discover-search-input:focus {
   border-color: var(--accent);
 }
 
@@ -1303,4 +1303,42 @@ code {
   border: 1px solid rgba(59, 130, 246, 0.3);
   padding: 3px 8px;
   border-radius: 999px;
+}
+
+.platform-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.platform-btn {
+  min-height: 44px;
+  border-radius: 12px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform 0.1s ease;
+}
+
+.platform-btn:active {
+  transform: scale(0.96);
+}
+
+.btn-zing {
+  background: rgba(139, 92, 246, 0.18);
+  color: #c4b5fd;
+  border-color: rgba(139, 92, 246, 0.45);
+}
+
+.btn-nct {
+  background: rgba(14, 165, 233, 0.18);
+  color: #7dd3fc;
+  border-color: rgba(14, 165, 233, 0.45);
+}
+
+.btn-yt {
+  background: rgba(239, 68, 68, 0.18);
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.45);
 }
